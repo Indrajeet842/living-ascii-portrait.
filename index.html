@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Living ASCII Portrait</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="stage">
+    <div id="canvasWrap" class="canvas-wrap">
+      <canvas id="asciiCanvas" aria-label="Living ASCII Portrait Canvas"></canvas>
+    </div>
+
+    <section id="emptyState" class="empty-state" aria-label="Upload a portrait">
+      <div class="empty-mark" aria-hidden="true">Aa</div>
+      <p class="empty-eyebrow">LIVING ASCII STUDIO</p>
+      <h1>Turn a portrait into art.</h1>
+      <p class="empty-copy">Upload a clear photo to build a luminous ASCII portrait, character by character.</p>
+      <button id="emptyUploadBtn" class="empty-upload" type="button">Choose a photo <span aria-hidden="true">↗</span></button>
+      <p class="empty-hint">JPG · PNG · WEBP · processed locally</p>
+    </section>
+
+    <!-- Recording Status Badge -->
+    <div id="recBadge" class="rec-badge hidden">
+      <span class="rec-dot"></span>
+      <span id="recText">Recording 5s reveal...</span>
+    </div>
+
+    <!-- Restore UI Button (shown when UI is hidden) -->
+    <button id="restoreUiBtn" type="button" class="restore-ui-btn" title="Show controls (H)">
+      Show UI
+    </button>
+
+    <!-- Floating Top Bar -->
+    <header id="topBar" class="top-bar">
+      <div class="brand-pill glass-panel">
+        <span class="status-dot"></span>
+        <span class="brand-title">Living ASCII Portrait</span>
+      </div>
+
+      <div class="toolbar glass-panel">
+        <button id="uploadBtn" type="button" class="btn btn-primary">
+          Upload Pic
+        </button>
+        <button id="replayBtn" type="button" class="btn btn-secondary" title="Replay top-down reveal (R)">
+          Replay
+        </button>
+        <button id="playPauseBtn" type="button" class="btn btn-secondary" title="Pause / Resume (Space)">
+          <span id="playPauseIcon">Pause</span>
+        </button>
+        <button id="hideUiBtn" type="button" class="btn btn-secondary" title="Clean black view (H)">
+          Hide UI
+        </button>
+        <button id="toggleDrawerBtn" type="button" class="btn btn-secondary" title="Toggle settings panel">
+          Tune
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Studio Controls Drawer -->
+    <aside id="controlDrawer" class="control-drawer glass-panel">
+      <div class="drawer-header">
+        <span class="drawer-title">Studio Controls</span>
+        <button id="closeDrawerBtn" type="button" class="icon-close-btn" aria-label="Close controls">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Photo Source -->
+        <section class="control-section">
+          <div class="section-row">
+            <span class="section-label">Photo Source</span>
+            <button id="resetSampleBtn" type="button" class="link-btn">Choose photo</button>
+          </div>
+          <button id="drawerUploadBtn" type="button" class="upload-drop-btn">
+            Drop or pick any image
+          </button>
+          <p id="fileNameLabel" class="file-label">No photo selected</p>
+        </section>
+
+        <!-- Mouse Physics Modes -->
+        <section class="control-section">
+          <span class="section-label">Mouse Physics Mode</span>
+          <div id="physicsGroup" class="pill-grid">
+            <button type="button" data-physics="wave" class="pill-btn">Wavy Ripple</button>
+            <button type="button" data-physics="scatter" class="pill-btn">Scatter &amp; Snap</button>
+            <button type="button" data-physics="parallax" class="pill-btn">3D Parallax</button>
+            <button type="button" data-physics="off" class="pill-btn">Off</button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="waveRange">Physics Strength</label>
+              <span id="waveVal" class="mono-val">75%</span>
+            </div>
+            <input id="waveRange" type="range" min="0" max="100" step="5" value="75" />
+          </div>
+        </section>
+
+        <!-- Directional Sobel Edge Detection -->
+        <section class="control-section">
+          <span class="section-label">Directional Edges (Sobel)</span>
+
+          <label class="toggle-row">
+            <span>Contour glyphs (/ \ | _)</span>
+            <input id="sobelToggle" type="checkbox" />
+          </label>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="sobelRange">Edge Sensitivity</label>
+              <span id="sobelVal" class="mono-val">35%</span>
+            </div>
+            <input id="sobelRange" type="range" min="10" max="100" step="5" value="35" />
+          </div>
+        </section>
+
+        <!-- CRT Glow & Scanlines -->
+        <section class="control-section">
+          <span class="section-label">CRT Monitor FX</span>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="glowRange">Phosphor Bloom</label>
+              <span id="glowVal" class="mono-val">28%</span>
+            </div>
+            <input id="glowRange" type="range" min="0" max="100" step="5" value="28" />
+          </div>
+
+          <label class="toggle-row">
+            <span>CRT Scanlines &amp; Vignette</span>
+            <input id="scanlinesToggle" type="checkbox" />
+          </label>
+        </section>
+
+        <!-- Clarity & Lighting -->
+        <section class="control-section">
+          <span class="section-label">Clarity &amp; Lighting</span>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="colsRange">Resolution</label>
+              <span id="colsVal" class="mono-val">156 cols</span>
+            </div>
+            <input id="colsRange" type="range" min="80" max="220" step="2" value="156" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="sharpnessRange">Edge Sharpness</label>
+              <span id="sharpnessVal" class="mono-val">25%</span>
+            </div>
+            <input id="sharpnessRange" type="range" min="0" max="100" step="5" value="25" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="contrastRange">Contrast</label>
+              <span id="contrastVal" class="mono-val">1.12×</span>
+            </div>
+            <input id="contrastRange" type="range" min="0.5" max="2.5" step="0.05" value="1.12" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="brightnessRange">Brightness</label>
+              <span id="brightnessVal" class="mono-val">+6</span>
+            </div>
+            <input id="brightnessRange" type="range" min="-60" max="60" step="2" value="6" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="cutoffRange">Black Cutoff</label>
+              <span id="cutoffVal" class="mono-val">8</span>
+            </div>
+            <input id="cutoffRange" type="range" min="0" max="120" step="2" value="8" />
+          </div>
+
+          <label class="toggle-row">
+            <span>Invert (light backgrounds)</span>
+            <input id="invertToggle" type="checkbox" />
+          </label>
+        </section>
+
+        <!-- Character Set -->
+        <section class="control-section">
+          <span class="section-label">Character Set</span>
+          <div id="charsetGroup" class="pill-grid">
+            <button type="button" data-charset="portrait" class="pill-btn">Detailed</button>
+            <button type="button" data-charset="highfill" class="pill-btn">High-Fill</button>
+            <button type="button" data-charset="classic" class="pill-btn">Classic</button>
+            <button type="button" data-charset="code" class="pill-btn">Code / 01</button>
+            <button type="button" data-charset="blocks" class="pill-btn">Blocks</button>
+          </div>
+        </section>
+
+        <!-- Color Mode -->
+        <section class="control-section">
+          <span class="section-label">Color Mode</span>
+          <div id="paletteGroup" class="pill-grid">
+            <button type="button" data-palette="mono" class="pill-btn">Monochrome</button>
+            <button type="button" data-palette="color" class="pill-btn">Photo Color</button>
+            <button type="button" data-palette="matrix" class="pill-btn">Matrix Green</button>
+            <button type="button" data-palette="amber" class="pill-btn">Amber CRT</button>
+          </div>
+        </section>
+
+        <!-- Living Motion -->
+        <section class="control-section">
+          <span class="section-label">Living Motion</span>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="shimmerRange">Living Shimmer</label>
+              <span id="shimmerVal" class="mono-val">22%</span>
+            </div>
+            <input id="shimmerRange" type="range" min="0" max="100" step="5" value="22" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="speedRange">Reveal Speed</label>
+              <span id="speedVal" class="mono-val">Slow</span>
+            </div>
+            <input id="speedRange" type="range" min="1" max="3" step="1" value="1" />
+          </div>
+        </section>
+
+        <!-- Export -->
+        <section class="control-section">
+          <span class="section-label">Export</span>
+          <div class="pill-grid">
+            <button id="downloadPngBtn" type="button" class="btn btn-secondary btn-full">Save PNG</button>
+            <button id="copyTextBtn" type="button" class="btn btn-secondary btn-full">Copy Text</button>
+          </div>
+          <button id="recordVideoBtn" type="button" class="btn btn-accent btn-full">
+            Record 5s Reveal Clip
+          </button>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Drag & Drop Overlay -->
+    <div id="dropOverlay" class="drop-overlay hidden">
+      <div class="drop-card">
+        <p class="drop-title">Drop your photo anywhere</p>
+        <p class="drop-sub">JPG, PNG, or WebP — processed locally in your browser</p>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Hidden File Input -->
+    <input id="fileInput" type="file" accept="image/*" class="hidden" />
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
